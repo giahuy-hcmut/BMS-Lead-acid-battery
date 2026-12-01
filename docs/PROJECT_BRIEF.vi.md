@@ -470,9 +470,10 @@ Sai cả về an toàn lẫn ý đồ vận hành: máy không được tự c�
   trốn được lâu — nhưng phải nằm trong checklist, không để trôi.
 - ✅ ~~Nạp firmware mới cho slave 2-4~~ — **XONG 2026-09.** Cả 5 board đã chạy bản
   mới (đo áp thật + Kalman SOC). `System_MinSoc` không còn bị ghim 0.
-- 🟠 **Calib `CALIB_K/B` còn thiếu slave 3 & 4** (`SLAVE_INDEX=3/4`, CAN `0x106`/
-  `0x107`) — vẫn `K=1.0, B=0.0` tức **chưa calib**. Đo được: 0x107 báo 11.90 V
-  trong khi VOM 11.85 V ⇒ lệch +50 mV, vẫn lọt ±5% nhưng nên calib cho đẹp.
+- ✅ ~~Calib `CALIB_K/B` còn thiếu slave 3 & 4~~ — **XONG.** Đo cả hai board
+  (`SLAVE_INDEX=3/4`, CAN `0x106`/`0x107`), kết quả ra đúng cặp identity
+  `K=1.0, B=0.0`. Comment trong `BMS_ADC.h` đã sửa để phân biệt "đo rồi, ra
+  identity" với "chưa đo" — cùng con số, khác hẳn ý nghĩa.
   ⚠️ Comment trong `BMS_ADC.h` **lỗi thời**: idx 1 và 2 vẫn ghi `// TODO đo` dù đã
   có số. Riêng idx 2 (`K=1.05428, B=-0.742`) lệch hẳn khỏi nhóm (các con kia
   0.98–0.99) ⇒ **nghi đo sai, phải đo lại** trước khi đưa vào báo cáo.

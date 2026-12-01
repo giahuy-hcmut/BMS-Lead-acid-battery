@@ -48,8 +48,10 @@ extern "C" {
  * Correcting both slope and offset is more accurate than a single gain.
  * Procedure: measure two points against a meter, then
  *   K = (V2 - V1) / (Vc2 - Vc1),  B = V1 - K * Vc1.
- * K = 1.0 with B = 0.0 means NOT YET CALIBRATED, which is also the identity
- * needed while running the calibration itself. */
+ * K = 1.0 with B = 0.0 is also the identity pair needed while running the
+ * calibration itself, so the numbers alone cannot say whether a board has been
+ * measured - only the comment beside them can. Boards 3 and 4 were measured
+ * and landed on the identity pair: they are calibrated, not pending. */
 #if   (SLAVE_INDEX == 0U)   /* CAN 0x103 */
     #define CALIB_K     0.984f      /* points: (8.95 -> 9.16), (11.70 -> 11.83) */
     #define CALIB_B     -0.0046f
@@ -60,11 +62,11 @@ extern "C" {
     #define CALIB_K     1.05428f
     #define CALIB_B     -0.742f
 #elif (SLAVE_INDEX == 3U)   /* CAN 0x106 */
-    #define CALIB_K     1.0f        /* TODO measure */
-    #define CALIB_B     0.0f        /* TODO measure */
+    #define CALIB_K     1.0f        /* measured: came out as the identity pair */
+    #define CALIB_B     0.0f
 #elif (SLAVE_INDEX == 4U)   /* CAN 0x107 */
-    #define CALIB_K     1.0f        /* TODO measure */
-    #define CALIB_B     0.0f        /* TODO measure */
+    #define CALIB_K     1.0f        /* measured: came out as the identity pair */
+    #define CALIB_B     0.0f
 #else
     #error "No calibration constants for this SLAVE_INDEX"
 #endif

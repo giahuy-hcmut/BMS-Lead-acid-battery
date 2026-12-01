@@ -25,9 +25,17 @@ extern "C" {
 
 /* --- Slave identity --- */
 
-/** The ONLY line to edit when flashing a different board: 0..4, one slave
- *  per battery. */
+/** Which slave this image is for: 0..4, one per battery. Selects the CAN
+ *  identifier AND the pair of calibration constants in BMS_ADC.h, so the five
+ *  images are NOT interchangeable.
+ *
+ *  Edit this line when building in the IDE. The guard lets the release
+ *  workflow override it instead, with -DSLAVE_INDEX=<n>U, so one command can
+ *  produce all five images; without the guard the -D would be silently
+ *  overridden here and every image would come out as slave 0. */
+#ifndef SLAVE_INDEX
 #define SLAVE_INDEX             0U
+#endif
 
 #if (SLAVE_INDEX > 4U)
     #error "SLAVE_INDEX must be 0..4"
