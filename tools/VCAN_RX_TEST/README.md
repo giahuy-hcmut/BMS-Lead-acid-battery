@@ -35,7 +35,12 @@ ID 0x200 DLC 8: 17 70 00 00 4B 02 00 1F
   STATUS  Vtong=60.00V  I=+0.00A  SOC=75  state=DISCHARGE  cnt=31  flags=[none]
 ID 0x201 DLC 8: 00 04 A2 4B 19 00 01 05
   PACK[0] V=11.86V  SOC=75  T=25  online=1  (n=5)  flags=[none]
+ID 0x201 DLC 8: 01 04 A0 4A 19 00 01 05
+  PACK[1] V=11.84V  SOC=74  T=25  online=1  (n=5)  flags=[none]
 ```
+
+❗ Nhìn **byte 0**: nó chạy `00 → 01 → 02 → 03 → 04` rồi quay lại `00`. Mỗi
+frame `0x201` là **một bình khác nhau**, quét hết 5 bình mất 500 ms.
 
 - **`cnt` phải TĂNG** mỗi frame 0x200. Đứng yên ⇒ BMS treo (timeout frame không bắt được).
 - Không thấy frame ⇒ kiểm dây CANH/CANL, 120 Ω × 2, GND chung, thạch anh MCP2515 master (8 MHz).
@@ -58,8 +63,9 @@ if (BmsVcan_DecodeStatus(rxId, rxData, rxLen, &st)) {
 }
 
 BmsPack pk;
+static BmsPack pack[8];
 if (BmsVcan_DecodePack(rxId, rxData, rxLen, &pk)) {
-    // pk.index, pk.voltage_v, pk.soc, pk.temp_c, pk.online, pk.pack_count
+    pack[pk.index] = pk;        // <-- byte 0 là CHỈ SỐ MẢNG, không phải biến đếm
 }
 ```
 
@@ -81,12 +87,16 @@ Hai hàm trả `false` nếu id/độ dài không khớp ⇒ gọi vô tư trên
 - [ ] Khai `BmsStatus st;` và/hoặc `BmsPack pk;`.
 - [ ] Mỗi frame: gọi `BmsVcan_DecodeStatus/DecodePack(id, data, len, &...)`.
 - [ ] Kiểm hàm trả `true` trước khi dùng struct.
+- [ ] **Cất `0x201` theo `pk.index`, không theo thứ tự đến.** Kiểm bằng cách dump
+      byte 0: phải thấy nó chạy `0→1→2→3→4` rồi quay về `0`. Nếu code bạn
+      dùng biến đếm thay cho byte 0 thì chỉ cần **mất một frame** là mọi bình
+      hiển thị số của bình khác, vĩnh viễn.
 
 ### API → biến → thông số
 | Gọi hàm | Đổ vào | Lấy thông số |
 |---|---|---|
 | `BmsVcan_DecodeStatus(id,data,len,&st)` | `BmsStatus st` | `st.total_voltage_v` V · `st.current_a` A(>0 xả) · `st.current_valid` · `st.sys_soc` %(−1=??) · `st.state` (`BMS_STATE_*`) · `st.flags` (`BMS_FLAG_*`) · `st.alive_counter` |
-| `BmsVcan_DecodePack(id,data,len,&pk)` | `BmsPack pk` | `pk.index` · `pk.voltage_v` V · `pk.soc` %(−1=??) · `pk.temp_c` °C(−1000=??) · `pk.online` · `pk.flags` · `pk.pack_count` |
+| `BmsVcan_DecodePack(id,data,len,&pk)` | `BmsPack pk` | **`pk.index` = khoá, bình nào** (0..`pack_count`−1) — dùng làm chỉ số mảng, không phải số đo. Các thông số: `pk.voltage_v` V · `pk.soc` %(−1=??) · `pk.temp_c` °C(−1000=??) · `pk.online` · `pk.flags` · `pk.pack_count` |
 | `BmsVcan_StateName(st.state)` | — | chuỗi "FAULT"/"DISCHARGE"… để in log |
 
 ### Ví dụ dùng với FreeRTOS
@@ -109,7 +119,16 @@ void Task_BmsRx(void *pv) {
                 g_bms = st;                 // cất vào kho
                 xSemaphoreGive(g_lock);
             }
-            // 0x201 xử tương tự nếu cần từng bình
+            /* 0x201 KHÁC 0x200: mỗi frame một bình, byte 0 nói bình nào.
+             * Cất theo pk.index, TUYỆT ĐỐI không theo thứ tự đến. */
+            BmsPack pk;
+            if (BmsVcan_DecodePack(m.identifier, m.data, m.data_length_code, &pk)) {
+                if (pk.index < pk.pack_count) {
+                    xSemaphoreTake(g_lock, portMAX_DELAY);
+                    g_pack[pk.index] = pk;      // index là khoá
+                    xSemaphoreGive(g_lock);
+                }
+            }
         }
     }
 }

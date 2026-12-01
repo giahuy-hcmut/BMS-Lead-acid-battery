@@ -16,9 +16,17 @@
  *          // st.total_voltage_v, st.current_a, st.sys_soc ...
  *      }
  *      BmsPack pk;
+ *      static BmsPack pack[8];
  *      if (BmsVcan_DecodePack(rxId, rxData, rxLen, &pk)) {
- *          // pk.index, pk.voltage_v, pk.soc, pk.temp_c, pk.online ...
+ *          pack[pk.index] = pk;     // <-- byte 0 IS the array subscript
  *      }
+ *
+ *  READ THIS BEFORE STORING 0x201. It is a MULTIPLEXED frame: one battery per
+ *  frame, and byte 0 says which battery. Index by pk.index, NEVER by a counter
+ *  of arriving frames. A receiver that assumes "next frame = next battery" is
+ *  permanently shifted the moment it starts mid-sweep or drops one frame, and
+ *  from then on every battery displays another battery's numbers. 0x200 is not
+ *  multiplexed and may be stored in a single variable; 0x201 may not.
  *
  *  Protocol (fixed by the BMS master firmware, big-endian / MSB first):
  *
@@ -32,7 +40,11 @@
  *    byte 7    alive counter        uint8   +1 each frame (watch it move!)
  *
  *  0x201 BMS_PACK  (DLC 8, every 100 ms, one battery per frame, round-robin)
- *    byte 0    pack index           uint8   0..count-1
+ *    byte 0    pack index           uint8   0..count-1  THE KEY, not a reading
+ *                                           byte 0 is the only thing that says
+ *                                           which battery the frame describes;
+ *                                           arrival order says nothing, and a
+ *                                           lost frame must shift nothing
  *    byte 1-2  pack voltage         uint16  x0.01 V
  *    byte 3    pack SOC             uint8   1 %      0xFF = unknown
  *    byte 4    pack temperature     int8    1 C      0x80 = unknown

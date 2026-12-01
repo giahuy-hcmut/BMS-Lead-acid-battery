@@ -18,6 +18,10 @@
 #include "driver/twai.h"
 #include "BMS_VehicleCAN.h"
 
+/* Upper bound for the demo table. The wire tells us the real count in byte 7
+ * of every 0x201, so this only has to be large enough, never exact. */
+#define VCAN_MAX_PACKS 8
+
 #define TX_PIN GPIO_NUM_5    /* -> MCP2551 TXD */
 #define RX_PIN GPIO_NUM_4    /* <- MCP2551 RXD */
 
@@ -79,6 +83,16 @@ void loop() {
         Serial.println();
     }
 
+    /* 0x201 is MULTIPLEXED: one battery per frame, byte 0 says which one, and
+     * a full sweep of five batteries takes five frames, 500 ms. Store by
+     * pk.index - never by a counter of arriving frames. A receiver that
+     * assumes "next frame = next battery" is shifted the moment it starts
+     * mid-sweep or drops one frame, and then every battery shows another
+     * battery's numbers, permanently. This is the one thing the vehicle side
+     * has to get right, so the node demonstrates it instead of just printing. */
+    static BmsPack packs[VCAN_MAX_PACKS];
+    static bool    seen[VCAN_MAX_PACKS];
+
     BmsPack pk;
     if (BmsVcan_DecodePack(msg.identifier, msg.data, msg.data_length_code, &pk)) {
         Serial.printf("  PACK[%u] V=%.2fV  SOC=%s  T=%s  online=%u  (n=%u)  flags=",
@@ -88,5 +102,31 @@ void loop() {
             pk.online, pk.pack_count);
         printFlags(pk.flags);
         Serial.println();
+
+        if (pk.index < pk.pack_count && pk.index < VCAN_MAX_PACKS) {
+            packs[pk.index] = pk;          /* the index IS the subscript */
+            seen[pk.index]  = true;
+        }
+
+        /* End of a sweep: print the table the vehicle side would act on. If
+         * the numbers here ever stop matching the master's web dashboard
+         * row for row, the receiver is demultiplexing wrongly. */
+        if ((uint16_t)pk.index + 1u == (uint16_t)pk.pack_count) {
+            Serial.println("  --- assembled table, one row per battery ---");
+            for (uint8_t i = 0; i < pk.pack_count && i < VCAN_MAX_PACKS; i++) {
+                if (!seen[i]) {
+                    Serial.printf("  pack %u  CAN 0x%03X  (no frame yet)",
+                                  i, (unsigned)(0x103u + i));
+                    Serial.println();
+                    continue;
+                }
+                Serial.printf("  pack %u  CAN 0x%03X  V=%.2fV  SOC=%s  T=%s  online=%u",
+                    i, (unsigned)(0x103u + i), packs[i].voltage_v,
+                    (packs[i].soc    < 0)    ? "??" : String(packs[i].soc).c_str(),
+                    (packs[i].temp_c < -200) ? "??" : String(packs[i].temp_c).c_str(),
+                    packs[i].online);
+                Serial.println();
+            }
+        }
     }
 }
