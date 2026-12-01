@@ -512,7 +512,7 @@ Sai cả về an toàn lẫn ý đồ vận hành: máy không được tự c�
   — ✅ **Filter nhận MỌI ID → ĐÃ SỬA 2026-08-13**: mask hẹp về đúng
   `0x100` (`FilterIdHigh=0x100<<5`, `FilterMaskIdHigh=0x7FF<<5`), nên frame slave
   anh em không sinh ngắt RX đánh thức WFI → slave mới ngủ được.
-  — ✅ **AutoBusOff → BẬT LẠI 2026-09-16** (commit `1f66ff2`). CubeMX sinh lại
+  — ✅ **AutoBusOff → BẬT LẠI 2026-09-16** (commit `c08cd05`). CubeMX sinh lại
   `MX_CAN_Init` với ABOM tắt. Slave **không có một dòng nào** xử lý bus-off bằng
   phần mềm ⇒ tắt ABOM là để node chết vĩnh viễn tới khi rút điện. Bật ⇒ phần cứng
   tự phục hồi sau 128×11 bit recessive (~2.8 ms @500 kbps).
@@ -594,7 +594,7 @@ Nguyên tắc bố trí: **mỗi task một cụm chân liền nhau**.
 | `23` | Relay tổng | Task_Logic |
 | `21` SDA · `22` SCL | I2C → **INA219** (cảm biến dòng) | Task_Current |
 
-⚠️ **ĐỔI TOÀN BỘ ngày 2026-08-14 (commit `4989d34`) để tối ưu đi dây PCB** — chạy
+⚠️ **ĐỔI TOÀN BỘ ngày 2026-08-14 (commit `92f384d`) để tối ưu đi dây PCB** — chạy
 mạch thẳng, không cắt nhau. Pinout cũ (`16/17` TWAI, `5/18/19/23` VSPI, `26`
 relay) **KHÔNG còn đúng**.
 
