@@ -38,7 +38,7 @@ const char index_html[] PROGMEM = R"rawliteral(
 <!DOCTYPE HTML>
 <html>
 <head>
-  <title>MURATA EV BMS</title>
+  <title>EV BMS</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -255,7 +255,7 @@ const char index_html[] PROGMEM = R"rawliteral(
 <body>
 
   <div class="header">
-    <div class="header-title">MURATA EV BMS</div>
+    <div class="header-title">EV BMS</div>
     <div class="header-time" id="clock">--:--:--</div>
   </div>
 

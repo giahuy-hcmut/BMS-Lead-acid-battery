@@ -100,8 +100,8 @@ constexpr uint8_t kRemoteMac[6] = {0xB8U, 0xD6U, 0x1AU, 0xB8U, 0x9CU, 0xCCU};
  *  5. Web server, Wi-Fi access point
  * ===================================================================== */
 
-constexpr const char *kWifiApSsid = "MURATA_EV_BMS";
-constexpr const char *kWifiApPass = "12345677";   /**< at least 8 characters */
+constexpr const char *kWifiApSsid = "EV_BMS";
+constexpr const char *kWifiApPass = "12345678";   /**< at least 8 characters */
 
 /** MUST be 1: ESP-NOW and the access point share the radio, and a mismatched
  * channel kills ESP-NOW. */
